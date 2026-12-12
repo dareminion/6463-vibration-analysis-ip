@@ -28,3 +28,36 @@ simv.daidir/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Simulator and FPGA work products
+obj_dir/
+work/
+xsim.dir/
+*.vvp
+*.wdb
+*.ghw
+*.xpr
+*.runs/
+*.sim/
+*.gen/
+*.srcs/
+*.hw/
+*.ip_user_files/
+*.cache/
+*.dcp
+*.bit
+*.xsa
+*.xpfm
+.metadata/
+analytics/
+_vitis/
+vitis_workspace/
+vivado_project/
+*.xo
+*.xclbin
+dist/
+.mypy_cache/
+.ruff_cache/
+# Curated text evidence may include log excerpts
+!/results/simulation/*.log
+!/results/synthesis/*.log
