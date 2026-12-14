@@ -1,47 +1,16 @@
-# Baseline synthesis evidence (prompt 09)
+# Four-lane implementation
 
-**Status: NOT RUN.** Vivado (or any other synthesis tool) is not installed on the development
-machine ([docs/environment.md](../../docs/environment.md)). `scripts/synthesize.tcl` was
-written but has never been executed. No timing, utilization or warning data exists, so
-`timing.rpt` and `utilization.rpt` are intentionally absent from this directory. The flow
-creates them with `-publish 1`.
+[Vivado 2026.1 summary](baseline_summary.txt) · [comparison rerun](L4_summary.txt) · [Tcl flow](../../scripts/synthesize.tcl)
 
-Prerequisite gap: prompt 08's system regression is also NOT RUN
-([results/simulation/system.md](../simulation/system.md)). The design should be simulated
-before these numbers are interpreted.
+`vibration_top` ran out of context on `xc7z020clg400-1` at 10 ns with FIFO_DEPTH=4.
 
-## Configuration to run
+| Stage | LUT | FF | DSP | BRAM | WNS ns | WHS ns | Setup Fmax estimate |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Synthesis | 1,747 | 1,742 | 10 | 0 | +2.405 | −0.432 | 131.7 MHz |
+| Routed | 1,712 | 1,742 | 10 | 0 | +1.402 | −0.441 | 116.3 MHz |
 
-| Item | Value |
-|---|---|
-| Tool / version | Vivado, version to be recorded from `summary.txt` |
-| Part | `xc7z020clg400-1` (PYNQ-Z2) |
-| Constraint | 10.0 ns clock on `clk`; 0 ns input/output delays on all other ports |
-| Generics | LANES = 4, FIFO_DEPTH = 4 |
-| Mode | out-of-context synthesis, then `opt_design` / `place_design` / `route_design` (`-impl 1`) |
-| Command | `mkdir -p build/synth/L4 && vivado -mode batch -nojournal -log build/synth/L4/vivado.log -source scripts/synthesize.tcl -tclargs -lanes 4 -build build/synth/L4 -impl 1 -publish 1` |
+[Utilization](utilization.rpt) shows 3.22% of LUTs, 1.64% of registers and 4.55% of DSPs. The [hierarchy](utilization_hier.rpt) assigns four DSPs to each FIR and one to each energy accumulator.
 
-## Results (pending a real run)
+[Timing](timing.rpt) reports zero setup failures (TNS 0 ns), 48 failing hold endpoints (THS −18.084 ns), zero unclocked register/latch pins and zero ports missing input or output delays. **Hold remains unresolved.** The [worst hold path](hold_boundary_path.txt) runs from external `s_axis_tdata[16]` to `u_input/frame_id_q_reg[0]/D` with 0 ns input delay, 0.924 ns data delay and 0.973 ns clock skew. Integration must recheck hold with actual upstream timing and clock routing. The boundary path alone cannot establish the cause of every violation.
 
-| Quantity | Post-synthesis estimate | Post-route |
-|---|---|---|
-| WNS / TNS (setup) | not run | not run |
-| WHS (hold) | not run | not run |
-| Fmax = 1000 / (10 − WNS) | not run | not run |
-| Slice LUTs | not run | not run |
-| Slice registers (FF) | not run | not run |
-| DSP48E1 | not run | not run |
-| Block RAM tiles | not run | not run |
-| Critical warnings | not run | not run |
-| Unconstrained paths (`check_timing`) | not run | not run |
-
-## Throughput interpretation (pending)
-
-The interpretation will combine P (frame spacing in cycles, from `results/simulation/system.md`)
-with the routed Fmax, or with 100 MHz if timing closes: throughput = 256 · f / P against the
-2,000 samples/s target. Neither input has been measured yet, so no throughput is claimed.
-
-## Limitations
-
-- Every number above is missing until Vivado is run.
-- Out-of-context results exclude the PS, the AXI DMA and the I/O buffers of a full block design.
+[Measured spacing](../simulation/system_summary.txt) of 1,551 cycles implies 16,505,480.3 samples/s at an assumed 100 MHz. Neither this projection nor the [setup estimate](lanes.md) demonstrates board performance. Full Vivado warning logs are outside the retained evidence.

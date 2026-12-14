@@ -3,7 +3,7 @@
 RTL: [`rtl/energy_accumulator.sv`](../rtl/energy_accumulator.sv) · Bench: [`tb/tb_energy_accumulator.sv`](../tb/tb_energy_accumulator.sv) ·
 Evidence: [`results/simulation/energy_accumulator.md`](../results/simulation/energy_accumulator.md)
 
-> **Status: written, not yet simulated** (no simulator on the development machine; see [environment](environment.md)).
+> **PASS** · [xsim 2026.1 regression](../results/simulation/regression_summary.txt), seed 6463.
 
 ## Interface and behaviour
 
@@ -42,7 +42,7 @@ while the output is free.
 - `out_valid` and `in_ready` are gated by `rst_n`. Reset clears both sums and the output
   register, so a window interrupted by reset is discarded.
 
-## Verification plan (bench as written)
+## Verification
 
 [`tb/tb_energy_accumulator.sv`](../tb/tb_energy_accumulator.sv) instantiates BAND = 0 and
 BAND = 1 harnesses. Neither reads model files; stimulus is generated in the bench, with frame f

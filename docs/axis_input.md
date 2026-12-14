@@ -3,7 +3,7 @@
 RTL: [`rtl/axis_input.sv`](../rtl/axis_input.sv) · Bench: [`tb/tb_axis_input.sv`](../tb/tb_axis_input.sv) ·
 Evidence: [`results/simulation/axis_input.md`](../results/simulation/axis_input.md)
 
-> **Status: written, not yet simulated** (no simulator on the development machine; see [environment](environment.md)).
+> **PASS** · [xsim 2026.1 regression](../results/simulation/regression_summary.txt), seed 6463.
 
 ## Role
 
@@ -44,7 +44,7 @@ as the contract specifies, and no error packet is produced.
   - `window_end` = 1 for words 255 and 256 (the last sample of each channel).
 - This forwarding is combinational from `s_axis` to `lo`/`hi`. The contract allows it because a FIFO's `in_ready` never depends on its `in_valid`, so no combinational loop can form.
 
-## Verification plan (bench as written)
+## Verification
 
 The bench instantiates no FIFOs. It drives `lo_ready` and `hi_ready` from independent random
 streams, with configurable and asymmetric stall rates plus random 20-cycle holds. It emulates

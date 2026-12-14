@@ -3,9 +3,7 @@
 RTL: [`rtl/vibration_top.sv`](../rtl/vibration_top.sv) · Smoke bench: [`tb/tb_vibration_top.sv`](../tb/tb_vibration_top.sv) ·
 Evidence: [`results/simulation/integration.md`](../results/simulation/integration.md)
 
-> **Status: written, not yet simulated.** The child blocks are also unsimulated
-> ([results/simulation/](../results/simulation/)). The integration follows the contract, but
-> nothing here has been compiled.
+> **PASS** · [xsim 2026.1 regression](../results/simulation/regression_summary.txt), seed 6463.
 
 ## Connection diagram
 
@@ -49,13 +47,13 @@ No path runs from `m_axis_tready` to `s_axis_tready` or to any output port.
 
 ## Where the stages actually overlap
 
-- **Within a frame.** All stages run concurrently on different samples. While the decoder accepts sample *n + k* (bounded by the FIFO depth), each FIR engine computes sample *n*, and each accumulator adds the square of sample *n − 1*.
+- **Within a frame.** The decoder loaded 3,810 of 3,840 samples while a FIR was busy in the [baseline continuous pass](../results/simulation/system_summary.txt). Accumulators consume filtered tokens as they arrive.
 - **Between bands.** The two FIR/accumulator paths process the same sample at the same time, each fed by its own FIFO. The decoder enqueues each sample once into both FIFOs.
 - **Within each FIR.** `LANES` multipliers work in parallel, and the multiply of group *g + 1* overlaps the accumulation of group *g* ([fir_engine.md](fir_engine.md)).
-- **Not between frames.** The contract forbids a new header until the cycle after the final response handshake (`frame_done`). Loading frame *i + 1* therefore never overlaps the tail of frame *i*. The frame period is the sum of the streaming time, set by the FIR rate of G + 2 cycles per sample per band, plus fill/drain and the 10-word response. The expected frame period is about 256·(G + 2) cycles plus a small constant. Prompt 08 measures it; it is not measured here.
+- **Not between frames.** The contract forbids a new header until the cycle after the final response handshake (`frame_done`). Loading frame *i + 1* therefore never overlaps the tail of frame *i*. The frame period is the sum of the streaming time, set by the FIR rate of G + 2 cycles per sample per band, plus fill/drain and the 10-word response. The measured baseline period was 256 × 6 + 15 = 1,551 cycles.
 - **Bottleneck.** The FIR engines: 6 cycles per sample at LANES = 4, against one word per cycle for the decoder and accumulators. The FIFOs smooth the decoder's bursts but cannot raise the steady rate.
 
-## Smoke bench (as written)
+## Smoke bench
 
 [`tb/tb_vibration_top.sv`](../tb/tb_vibration_top.sv) runs at the default `LANES = 4`,
 `FIFO_DEPTH = 4`. Both can be overridden at elaboration. It uses model vectors from

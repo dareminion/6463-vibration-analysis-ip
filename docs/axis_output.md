@@ -3,7 +3,7 @@
 RTL: [`rtl/axis_output.sv`](../rtl/axis_output.sv) · Bench: [`tb/tb_axis_output.sv`](../tb/tb_axis_output.sv) ·
 Evidence: [`results/simulation/axis_output.md`](../results/simulation/axis_output.md)
 
-> **Status: written, not yet simulated** (no simulator on the development machine; see [environment](environment.md)).
+> **PASS** · [xsim 2026.1 regression](../results/simulation/regression_summary.txt), seed 6463.
 
 ## Role
 
@@ -42,7 +42,7 @@ Decisions use an unsigned 48-bit compare: `1` LOW if `E_low > E_high`, `2` HIGH 
 `m_axis_tvalid` depends only on registers, so data, valid and last stay stable while
 `m_axis_tready` is low.
 
-## Verification plan (bench as written)
+## Verification
 
 [`tb/tb_axis_output.sv`](../tb/tb_axis_output.sv) scripts E tokens per sink and computes the
 expected words independently (its own `decide` function and packing). Scenarios:

@@ -3,7 +3,7 @@
 [`model/golden.py`](../model/golden.py) is the bit-accurate integer oracle for the accelerator.
 It also owns the frozen coefficient files [`model/low.mem`](../model/low.mem) and
 [`model/high.mem`](../model/high.mem), and it generates every RTL test vector. It uses only the
-Python standard library and runs on Python 3.8 or newer. Evidence from running it is in
+Python standard library and uses Python 3.11 for the recorded regression. Evidence from running it is in
 [`results/simulation/golden.md`](../results/simulation/golden.md).
 
 ## Arithmetic implemented
@@ -165,7 +165,7 @@ python model/golden.py testtaps --kind order --out build/testtaps/order
 python model/golden.py vectors --taps-dir build/testtaps/order --out build/vectors_order
 ```
 
-`python` may be any interpreter of 3.8 or newer. 3.11.9 and 3.14.7 were both tested and produce
+Use Python 3.11 for reproduction. 3.11.9 and 3.14.7 were both tested and produce
 byte-identical vectors.
 
 ## What the unit tests check
@@ -190,5 +190,5 @@ treated as zero). It covers:
 ## Limitations
 
 - Tones and the tap design use the platform's `math.sin`/`cos`. Vectors were byte-identical across the two local interpreters, but other operating systems were not tested. The frozen `.mem` files remain canonical, and `golden.py taps` detects any drift.
-- The model describes **what** each block must output, not cycle timing. Latency and throughput are measured later in RTL simulation.
+- The model describes **what** each block must output, not cycle timing. Latency and throughput are reported in the [system results](../results/simulation/system.md).
 - Malformed requests are covered by the decoder reference's rejections; RTL error benches build their own malformed stimulus.

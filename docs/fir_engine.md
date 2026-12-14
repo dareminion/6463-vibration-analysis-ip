@@ -3,9 +3,7 @@
 RTL: [`rtl/fir_engine.sv`](../rtl/fir_engine.sv) · Bench: [`tb/tb_fir_engine.sv`](../tb/tb_fir_engine.sv) ·
 Evidence: [`results/simulation/fir_engine.md`](../results/simulation/fir_engine.md)
 
-> **Status: written, not yet simulated.** No SystemVerilog simulator was available on the
-> development machine ([environment](environment.md)). Everything below describes the code as
-> written; no cycle count in this file is a measurement.
+> **PASS** · [xsim 2026.1 regression](../results/simulation/regression_summary.txt), seed 6463.
 
 ## Interface
 
@@ -68,7 +66,7 @@ The requirement of four tap groups per sample per engine (LANES = 4, control exc
 - An early accept (taking the next sample at the same edge the result is registered) is allowed only into an empty output register.
 - `out_valid` and `in_ready` are ANDed with `rst_n`, so no handshake can complete during reset. Synchronous reset clears both delay lines, the accumulator, the pipeline flags and the output register.
 
-## Verification plan (bench as written)
+## Verification
 
 [`tb/tb_fir_engine.sv`](../tb/tb_fir_engine.sv) instantiates six harnesses: BAND 0/1 × LANES 1/4/16.
 Each harness has its own `fir_engine`, an independent seeded xorshift32 stimulus, and an

@@ -3,7 +3,7 @@
 RTL: [`rtl/stream_fifo.sv`](../rtl/stream_fifo.sv) · Bench: [`tb/tb_stream_fifo.sv`](../tb/tb_stream_fifo.sv) ·
 Evidence: [`results/simulation/stream_fifo.md`](../results/simulation/stream_fifo.md)
 
-> **Status: written, not yet simulated** (no simulator on the development machine; see [environment](environment.md)).
+> **PASS** · [xsim 2026.1 regression](../results/simulation/regression_summary.txt), seed 6463.
 
 ## Behaviour
 
@@ -28,7 +28,7 @@ In the integrated design, the decoder's atomic broadcast relies on `in_ready` ne
 on `in_valid` ([interfaces.md § Flow](../plans/interfaces.md#flow-and-ownership)). That holds
 by construction here.
 
-## Verification plan (bench as written)
+## Verification
 
 [`tb/tb_stream_fifo.sv`](../tb/tb_stream_fifo.sv) runs six configurations in parallel: WIDTH 27
 and WIDTH 58 (wider than one 32-bit word), each at DEPTH 2, 3 and 4. A reference queue checks,
@@ -50,7 +50,7 @@ Traffic phases:
 
 Final checks:
 
-- pushes = pops after the drain, so there is no loss or duplication.
+- After draining, `pushes = pops + discarded`. Reset adds the pre-reset occupancy to `discarded` and empties the reference queue.
 - Coverage: each configuration must record simultaneous transfers, held full writes, empty reads, at least one reset while full, and at least 8 × DEPTH pushes (pointer wrap). Otherwise the bench fails.
 
 The report prints per-configuration transfer counts.

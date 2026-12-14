@@ -7,13 +7,7 @@ filters 128 samples through a low-band and a high-band 16-tap FIR filter, accumu
 of each band, and reports both energies and the dominant band over AXI4-Stream. A bit-accurate
 Python model generates every test vector and expected result.
 
-> **Status.** The design is fully written: RTL, self-checking benches, simulation and synthesis
-> automation, and documentation. The **Python golden model is verified**: 26 unit tests pass,
-> and vectors regenerate byte-identically ([evidence](results/simulation/golden.md)).
-> **No RTL simulation or FPGA synthesis has been run yet**, because the development machine has
-> no simulator and no Vivado ([environment](docs/environment.md)). Every RTL result file is
-> marked NOT RUN, and no measured cycle, timing or resource number is claimed. The readiness
-> audit in [docs/final.md](docs/final.md) lists exactly what is missing.
+**[26/26 Python tests](results/simulation/python_tests.txt) and [9/9 baseline RTL runs](results/simulation/regression_summary.txt) passed.** [System verification](results/simulation/lanes.md), synthesis and routing completed for all three lane counts. The four-lane baseline meets setup at 100 MHz. **All three configurations fail hold.** See the [grading audit](docs/final.md).
 
 ## Index
 
@@ -27,7 +21,7 @@ Python model generates every test vector and expected result.
 | Integration | [docs/integration.md](docs/integration.md) · [smoke results](results/simulation/integration.md) |
 | System verification | [docs/verification.md](docs/verification.md) · [results](results/simulation/system.md) |
 | Synthesis | [docs/synthesis.md](docs/synthesis.md) · [results](results/synthesis/baseline.md) |
-| LANES comparison (optional) | [docs/comparison.md](docs/comparison.md) · [simulation](results/simulation/lanes.md) · [synthesis](results/synthesis/lanes.md) |
+| LANES comparison | [docs/comparison.md](docs/comparison.md) · [simulation](results/simulation/lanes.md) · [synthesis](results/synthesis/lanes.md) |
 | Final audit and submission steps | [docs/final.md](docs/final.md) |
 
 ## 1. What the IP computes (interface definition)
@@ -62,6 +56,8 @@ default 4) and `FIFO_DEPTH` (default 4).
 | Internal F token (FIR → accumulator) | 26 bits | frame_id, channel, window_end, filtered sample |
 | Internal E token (accumulator → formatter) | 58 bits | frame_id, channel, band, energy[47:0] |
 
+Transfer on a rising edge with valid and ready high. Hold data and TLAST stable through stalls. Reserved bits and unused upper energy bits are zero. Reset discards partial work.
+
 A malformed request (wrong opcode or length, reserved bits set, wrong channel order, or
 misplaced or missing TLAST) is dropped and latches `protocol_error` until reset. Full contract:
 [plans/interfaces.md](plans/interfaces.md).
@@ -85,64 +81,58 @@ flowchart LR
 
 | Block | Role | Efficiency inside the block (code) |
 |---|---|---|
-| [axis_input](rtl/axis_input.sv) | parses and checks requests, tags samples, broadcasts each sample to both bands | each legal word is forwarded combinationally in the cycle it is accepted, to both FIFOs at once ([`forward`](rtl/axis_input.sv#L46)); one word per cycle |
+| [axis_input](rtl/axis_input.sv) | parses and checks requests, tags samples, broadcasts each sample to both bands | each legal sample is forwarded combinationally in the cycle it is accepted, to both FIFOs at once ([`forward`](rtl/axis_input.sv#L46)); one word per cycle |
 | [stream_fifo](rtl/stream_fifo.sv) ×2 | decouples the decoder from each FIR | registered storage; [ready from occupancy only](rtl/stream_fifo.sv#L40-L41); push and pop in one cycle |
 | [fir_engine](rtl/fir_engine.sv) ×2 | 16-tap FIR per band, two channel histories | `LANES` parallel multipliers ([`g_lane`](rtl/fir_engine.sv#L93)), a product register, a balanced adder tree ([tree](rtl/fir_engine.sv#L105)) and a 40-bit accumulator ([L151](rtl/fir_engine.sv#L151)); register delay lines, so no memory reads; local tap ROM ([L40](rtl/fir_engine.sv#L40)). G + 2 cycles per sample, G = 16/LANES |
-| [energy_accumulator](rtl/energy_accumulator.sv) ×2 | squares and sums per channel; emits E at each window end | square, add and emit in the cycle of acceptance ([L42-L44](rtl/energy_accumulator.sv#L42-L44)); one token per cycle |
+| [energy_accumulator](rtl/energy_accumulator.sv) ×2 | squares and sums per channel; emits E at each window end | square and add on acceptance, registering the result at window end ([L42-L44](rtl/energy_accumulator.sv#L42-L44)); one token per cycle |
 | [axis_output](rtl/axis_output.sv) | pairs tokens, compares, serializes 10 words | one slot per band/channel with backpressure ([L31](rtl/axis_output.sv#L31)); tag check before sending ([L38](rtl/axis_output.sv#L38)); `frame_done` on the final handshake ([L53](rtl/axis_output.sv#L53)) |
 
-**Task-level overlap.** The blocks form a streaming dataflow connected by ready/valid streams,
-and no block waits for a whole frame to be buffered. Within a frame, the decoder loads sample
-*n + k* while each FIR computes sample *n* and each accumulator adds the square of sample
-*n − 1*. The low and high engines process the same sample at the same time. The contract forbids
-overlap *between* frames: the next header is accepted only after the previous response's final
-handshake (`frame_done`). The frame period is therefore about 256·(G + 2) cycles plus a small
-fixed overhead, with the FIR engines as the bottleneck (6 cycles per sample at LANES = 4,
-against one word per cycle elsewhere). `tb_system` measures this period and the stage overlap
-([definitions](docs/verification.md#measurement-definitions-shared-with-prompts-09-and-10)).
-The measurements are pending. Details: [docs/integration.md](docs/integration.md).
-
-**Design alternatives.** The plan considered one MAC per filter (small, 16 groups), sixteen MACs
-(fast, larger) and four (the baseline). The same RTL supports all three through `LANES`, and
-[docs/comparison.md](docs/comparison.md) defines a like-for-like comparison flow, which has not
-been run yet.
+**Within-frame concurrency.** In 15 continuous frames, [ACTIVITY](results/simulation/system_summary.txt) recorded 19,200 busy cycles for each FIR and 19,200 for both together. The decoder accepted 3,810 of 3,840 samples while the FIRs were busy (`in_ready` low). Separate FIFOs let loading overlap computation. The baseline FIR accepts a sample every six cycles without stalls. The next header waits for the final response handshake, so frames never overlap. See [integration](docs/integration.md) and [counter definitions](docs/verification.md).
 
 ## 3. Verification and evaluation
 
 | Layer | Bench / evidence | What it checks | Status |
 |---|---|---|---|
-| Golden model | [model/test_golden.py](model/test_golden.py) | integer rules, taps, tone winners, packets, regeneration | **PASS**: 26/26 on Python 3.11.9 and 3.14.7 ([results](results/simulation/golden.md)) |
-| FIR | [tb/tb_fir_engine.sv](tb/tb_fir_engine.sv) | both bands × LANES 1/4/16 against model traces, stalls, mid-group reset, G + 2 schedule, test-tap sets | NOT RUN |
-| Energy | [tb/tb_energy_accumulator.sv](tb/tb_energy_accumulator.sv) | independent 64-bit scoreboard, 2^37 maximum, blocked output, partial reset | NOT RUN |
-| FIFO | [tb/tb_stream_fifo.sv](tb/tb_stream_fifo.sv) | depths 2/3/4 × widths 27/58 against a queue model, with coverage counters | NOT RUN |
-| Decoder | [tb/tb_axis_input.sv](tb/tb_axis_input.sv) | atomic fan-out under asymmetric stalls, seven malformed requests, sticky error, held headers | NOT RUN |
-| Formatter | [tb/tb_axis_output.sv](tb/tb_axis_output.sv) | skew, reversed channels, occupied slots, mismatches, stalls on every word | NOT RUN |
-| Integration | [tb/tb_vibration_top.sv](tb/tb_vibration_top.sv) | model frames, held header, output stall, resets | NOT RUN |
-| System | [tb/tb_system.sv](tb/tb_system.sv) | 15 model frames continuous and randomized, repeated IDs, malformed requests, mid-frame reset; latency, spacing, stage activity, demo table | NOT RUN |
-| Synthesis | [scripts/synthesize.tcl](scripts/synthesize.tcl) | xc7z020clg400-1 at 10 ns; timing, utilization, constraint checks | NOT RUN |
+| Golden model | [model/test_golden.py](model/test_golden.py) | integer rules, taps, tone winners, packets, regeneration | [PASS 26/26](results/simulation/python_tests.txt) |
+| FIR | [tb/tb_fir_engine.sv](tb/tb_fir_engine.sv) | both bands × LANES 1/4/16 against model traces, stalls, mid-group reset, G + 2 schedule, test-tap sets | [PASS](results/simulation/fir_engine.md) |
+| Energy | [tb/tb_energy_accumulator.sv](tb/tb_energy_accumulator.sv) | independent 64-bit scoreboard, 2^37 maximum, blocked output, partial reset | [PASS](results/simulation/energy_accumulator.md) |
+| FIFO | [tb/tb_stream_fifo.sv](tb/tb_stream_fifo.sv) | depths 2/3/4 × widths 27/58 against a queue model, with coverage counters | [PASS](results/simulation/stream_fifo.md) |
+| Decoder | [tb/tb_axis_input.sv](tb/tb_axis_input.sv) | atomic fan-out under asymmetric stalls, seven malformed requests, sticky error, held headers | [PASS](results/simulation/axis_input.md) |
+| Formatter | [tb/tb_axis_output.sv](tb/tb_axis_output.sv) | skew, reversed channels, occupied slots, mismatches, stalls on every word | [PASS](results/simulation/axis_output.md) |
+| Integration | [tb/tb_vibration_top.sv](tb/tb_vibration_top.sv) | model frames, held header, output stall, resets | [PASS](results/simulation/integration.md) |
+| System | [tb/tb_system.sv](tb/tb_system.sv) | 15 model frames continuous and randomized, repeated IDs, malformed requests, mid-frame reset; latency, spacing, stage activity, demo table | [PASS](results/simulation/system.md) |
+| Synthesis | [scripts/synthesize.tcl](scripts/synthesize.tcl) | xc7z020clg400-1 at 10 ns; timing, utilization, constraint checks | [Routed, hold fails](results/synthesis/baseline.md) |
 
-Every bench is self-checking: it compares exact values and tags, counts outputs, detects extra
-words and stalled-data changes, has bounded timeouts, and prints a single `TEST PASSED` or
-`TEST FAILED` line. The expected energies and decisions for all 15 demo cases are tabulated in
-[results/simulation/system.md](results/simulation/system.md); the observed columns are pending.
+The [system monitor](tb/tb_system.sv) checked 40/40 responses (400 words) per configuration across continuous traffic, stalls, repeated IDs, errors and resets. The [baseline demo](results/simulation/demo_table.md) shows zero mismatches across all 15 continuous frames.
+
+### Architecture comparison
+
+| LANES | Latency / spacing (cycles) | µs at 100 MHz | Samples/s at 100 MHz | LUT | FF | DSP | BRAM | WNS ns | WHS ns | Setup Fmax est. MHz |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 4,623 | 46.230 | 5,537,529.7 | 1,320 | 1,697 | 4 | 0 | +1.330 | −0.441 | 115.3 |
+| **4** | **1,551** | **15.510** | **16,505,480.3** | 1,712 | 1,742 | 10 | 0 | +1.402 | −0.441 | 116.3 |
+| 16 | 783 | 7.830 | 32,694,763.7 | 2,424 | 2,583 | 34 | 0 | −0.256 | −0.432 | 97.5 |
+
+Each row combines 15 continuous xsim frames (seed 6463, FIFO_DEPTH=4) with Vivado 2026.1 post-route results for `xc7z020clg400-1` at 10 ns. Inclusive latency and header spacing P were identical. Time and aggregate rate (256 × 100 MHz / P) are projections from simulation. Setup-only Fmax is 1000 / (10 − WNS in ns).
+
+**No configuration achieved full timing closure.** All have negative hold slack. LANES=16 also misses setup at 100 MHz, so its 32.69 million samples/s is a nominal projection only.
+
+**Why LANES=4?** It delivers 4,623 / 1,551 ≈ 2.98× the nominal throughput of one lane while meeting the 100 MHz setup constraint. It uses 10 DSPs versus 34 for sixteen lanes. Its projected capacity exceeds the 2,000 samples/s target by about 8,253×.
+
+The [baseline hold violation](results/synthesis/hold_boundary_path.txt) is an external input-to-register path under zero-delay out-of-context constraints. See [comparison method](docs/comparison.md), [combined evidence](results/synthesis/lanes_summary.md), [timing](results/synthesis/timing.rpt), [utilization](results/synthesis/utilization.rpt) and [hierarchy](results/synthesis/utilization_hier.rpt).
 
 ## 4. Reproducing the results (organization and automation)
 
-Prerequisites:
-
-- Python 3.8+, standard library only.
-- One SystemVerilog simulator: Icarus Verilog 12+, Vivado xsim, or Verilator 5 (which also needs a C++ toolchain).
-- bash (Linux, macOS or Git Bash).
-- Vivado for synthesis.
+From the repository root, use Bash, Python 3.11 as `python3` and Vivado 2026.1 with xsim on PATH ([environment](docs/environment.md)). The publication option refreshes the baseline timing and utilization reports.
 
 ```bash
 python3 -B -m unittest discover -s model -v            # golden model tests
 python3 model/golden.py vectors                        # build/vectors/ (also done by simulate.sh)
-bash scripts/simulate.sh --bench all --seed 6463       # every bench, LANES 4 -> build/sim/L4_s6463/
-bash scripts/simulate.sh --bench system --lanes 16     # system regression for another lane count
+bash scripts/simulate.sh --sim xsim --bench all --seed 6463       # every bench, LANES 4 -> build/sim/L4_s6463/
+bash scripts/simulate.sh --sim xsim --bench system --lanes 16     # system regression for another lane count
 mkdir -p build/synth/L4 && vivado -mode batch -nojournal -log build/synth/L4/vivado.log \
     -source scripts/synthesize.tcl -tclargs -lanes 4 -build build/synth/L4 -impl 1 -publish 1
-bash scripts/compare.sh --seed 6463                    # optional LANES 1/4/16 comparison
+bash scripts/compare.sh --sim xsim --seed 6463                    # LANES 1/4/16 comparison
 ```
 
 | Path | Content |
@@ -152,7 +142,7 @@ bash scripts/compare.sh --seed 6463                    # optional LANES 1/4/16 c
 | `model/` | golden model, its tests, frozen taps |
 | `scripts/` | `simulate.sh`, `synthesize.tcl`, `compare.sh` |
 | `docs/` | design notes per block, flows, final audit |
-| `results/simulation/`, `results/synthesis/` | curated evidence (currently only the golden model has real results) |
+| `results/simulation/`, `results/synthesis/` | curated evidence (simulation and implementation) |
 | `build/` | generated vectors, simulation and synthesis outputs (git-ignored) |
 
 ## 5. Deviations from the plan and limitations
@@ -161,12 +151,9 @@ bash scripts/compare.sh --seed 6463                    # optional LANES 1/4/16 c
 - **No overlap between frames.** Per the interface contract, a frame cannot start until the previous response finishes. Overlap is within a frame and across bands.
 - **Fixed parameters.** Window length 128, opcode 1 and the coefficients are fixed at build time. There is no runtime configuration, DMA or board integration, as the requirements specify.
 - **Errors.** No error packet is returned; `protocol_error` stays set until reset.
-- **Unverified RTL.** Until the benches and synthesis are run, the RTL, its timing and its resources remain unverified.
-
 ## Implementation prompts
 
-The work followed [AGENTS.md](AGENTS.md) and the prompts below. Stages 02–11 were written in
-one session at the team's request. Their RTL simulation and synthesis checks remain open.
+The original task descriptions record the development sequence. The [audit](docs/final.md) covers the completed runs.
 
 - [00 environment setup](prompts/00_environment_setup.md)
 - [01 golden model](prompts/01_golden_model.md)

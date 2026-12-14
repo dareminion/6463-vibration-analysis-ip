@@ -3,10 +3,7 @@
 Bench: [`tb/tb_system.sv`](../tb/tb_system.sv) · Automation: [`scripts/simulate.sh`](../scripts/simulate.sh) ·
 Evidence: [`results/simulation/system.md`](../results/simulation/system.md)
 
-> **Status: written, not yet run.** No simulator exists on the development machine
-> ([environment](environment.md)). The automation and benches below are ready to run; every
-> measured quantity in [`results/simulation/system.md`](../results/simulation/system.md) is
-> still pending.
+> **PASS** · [9/9 runs](../results/simulation/regression_summary.txt) and [40/40 system responses per lane configuration](../results/simulation/lanes.md).
 
 ## Verification layers
 
@@ -20,14 +17,14 @@ Evidence: [`results/simulation/system.md`](../results/simulation/system.md)
 ## Automation: `scripts/simulate.sh`
 
 ```bash
-bash scripts/simulate.sh --bench all                         # every bench, LANES 4, seed 6463
-bash scripts/simulate.sh --bench system --lanes 4 --seed 6463 # regression + timing only
-bash scripts/simulate.sh --bench system --lanes 16 --seed 6463 --build build/compare/sim_L16   # reused by prompt 10
+bash scripts/simulate.sh --sim xsim --bench all                         # every bench, LANES 4, seed 6463
+bash scripts/simulate.sh --sim xsim --bench system --lanes 4 --seed 6463 # regression + timing only
+bash scripts/simulate.sh --sim xsim --bench system --lanes 16 --seed 6463 --build build/compare/sim_L16   # reused by prompt 10
 ```
 
 For each run the script:
 
-1. Picks Python 3.8+ (`--python` or `$PYTHON`) and a simulator. With `--sim auto` it tries Icarus Verilog (`iverilog`/`vvp`), then Vivado xsim (`xvlog`/`xelab`/`xsim`, including `.bat` on Windows), then Verilator 5 (`--binary --timing`).
+1. Uses the selected Python 3.11 environment (`--python` or `$PYTHON`) and a simulator. With `--sim auto` it tries Icarus Verilog (`iverilog`/`vvp`), then Vivado xsim (`xvlog`/`xelab`/`xsim`, including `.bat` on Windows), then Verilator 5 (`--binary --timing`).
 2. Regenerates the model vectors (`model/golden.py vectors`) into `<build>/vectors/`. For the FIR bench it also generates the `order` and `extreme` test-tap sets.
 3. Creates one isolated run directory per bench under `<build>` (default `build/sim/L<lanes>_s<seed>/`) and stages `low.mem`, `high.mem` and the needed `*.hex`/`count.txt` files into it. Benches open these files by bare name.
 4. Compiles with `-g2012` (Icarus), `xvlog -sv` or `verilator --binary --timing`. `LANES` and `FIFO_DEPTH` are overridden only for the integrated benches, via `-P`, `-generic_top` or `-G`. Every bench gets `+SEED=<n>`.
@@ -50,12 +47,14 @@ converting to throughput, and it is labeled as assumed.
 | Last input | cycles from the header to the input TLAST handshake |
 | Stage activity | over the uninterrupted pass: cycles each FIR engine is busy (`in_ready` low), cycles both are busy, samples loaded while a FIR is busy (load/compute overlap), and transfers per internal interface |
 
-Design expectation, not a measurement: P ≈ 256 · (G + 2) cycles plus a small fixed overhead
-for the header, pipeline fill/drain and the 10 response words, with G = 16 / LANES. Because
-the next header waits for `frame_done`, latency and spacing should be nearly equal. The FIR
-engines are the bottleneck at G + 2 cycles per sample. The decoder, FIFOs and accumulators
-move one token per cycle. If "first FIR output" is far smaller than "last input", loading and
-computing overlap within a frame.
+All three [continuous runs](../results/simulation/lanes.md) gave P = 256 × (16 / LANES + 2) + 15 cycles. Latency equaled spacing because each new header followed the final response immediately. See the measured load and FIR counters in the linked table.
+
+## Verification fixes
+
+- Vivado compatibility required explicit `input wire logic` net declarations on [RTL ports](../rtl/vibration_top.sv). Testbench task arguments retain ordinary task input declarations.
+- The [FIFO bench](../tb/tb_stream_fifo.sv) renamed the reserved SystemVerilog identifier `checker` to `scoreboard_checker`. It counts entries discarded by reset so the final comparison checks pushes against pops plus discards.
+- In [run_unit](../scripts/simulate.sh#L167-L169), Bash initializes `name` before expanding it in `dir`. Combining both local declarations could expand an unset variable.
+- The recorded flow uses the [Python 3.11 environment](environment.md) for model tests and vector generation.
 
 ## `tb_system` phases
 

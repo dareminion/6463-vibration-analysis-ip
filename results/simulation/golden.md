@@ -101,8 +101,7 @@ those values are floating-point noise.
 
 ## Expected results for the frozen taps (`python model/golden.py cases`)
 
-These values are the model's expected outputs, which the RTL must later match. They are not
-RTL measurements.
+The [RTL demo](demo_table.md) matches these model predictions for all 15 cases.
 
 | Case | Frame ID | ch0 E_low | ch0 E_high | ch0 | ch1 E_low | ch1 E_high | ch1 | Saturated F (lo/hi) |
 |---|---|---:|---:|---|---:|---:|---|---|
@@ -127,6 +126,6 @@ exact mirrored energies when the tones are swapped.
 
 ## Limitations
 
-- These checks validate the Python reference only. No RTL exists yet, and no simulator is installed on this machine ([docs/environment.md](../../docs/environment.md)).
+- These checks validate the Python reference only. The [Python 3.11 run](python_tests.txt) passed 26/26. See the separate [RTL regression](regression_summary.txt).
 - Byte-identical regeneration was confirmed for two interpreters on one Windows machine; other platforms were not tested.
 - `build/` outputs, including the vectors and the mutation script, are disposable and not committed. The commands above regenerate them.
