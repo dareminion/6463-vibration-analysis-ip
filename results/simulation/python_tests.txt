@@ -1,0 +1,31 @@
+test_classify_unsigned_compare_and_ties (test_golden.ArithmeticTests.test_classify_unsigned_compare_and_ties) ... ok
+test_q_round_half_steps_and_saturation (test_golden.ArithmeticTests.test_q_round_half_steps_and_saturation) ... ok
+test_q_round_matches_reference_on_random_sums (test_golden.ArithmeticTests.test_q_round_matches_reference_on_random_sums) ... ok
+test_to_q15_rounding_and_clipping (test_golden.ArithmeticTests.test_to_q15_rounding_and_clipping) ... ok
+test_emission_order_and_channel_clear (test_golden.EnergyTests.test_emission_order_and_channel_clear) ... ok
+test_maximum_square_sum (test_golden.EnergyTests.test_maximum_square_sum) ... ok
+test_ties (test_golden.EnergyTests.test_ties) ... ok
+test_channels_never_mix (test_golden.FilterTests.test_channels_never_mix) ... ok
+test_clipping_is_reached_and_correct (test_golden.FilterTests.test_clipping_is_reached_and_correct) ... ok
+test_every_case_matches_direct_reference (test_golden.FilterTests.test_every_case_matches_direct_reference) ... ok
+test_impulse_alignment_with_frozen_taps (test_golden.FilterTests.test_impulse_alignment_with_frozen_taps) ... ok
+test_impulse_order_with_asymmetric_taps (test_golden.FilterTests.test_impulse_order_with_asymmetric_taps) ... ok
+test_signed_half_steps (test_golden.FilterTests.test_signed_half_steps) ... ok
+test_start_of_frame_clears_history (test_golden.FilterTests.test_start_of_frame_clears_history) ... ok
+test_counts_tags_and_tlast_for_every_case (test_golden.PacketTests.test_counts_tags_and_tlast_for_every_case) ... ok
+test_decoder_reference_rejects_malformed_requests (test_golden.PacketTests.test_decoder_reference_rejects_malformed_requests) ... ok
+test_formatter_reference_rejects_mismatched_sets (test_golden.PacketTests.test_formatter_reference_rejects_mismatched_sets) ... ok
+test_mem_files_are_frozen_design (test_golden.TapTests.test_mem_files_are_frozen_design) ... ok
+test_symmetry_and_quantization_error (test_golden.TapTests.test_symmetry_and_quantization_error) ... ok
+test_unity_at_band_centre_and_tone_selectivity (test_golden.TapTests.test_unity_at_band_centre_and_tone_selectivity) ... ok
+test_mixture_and_isolated_channels (test_golden.ToneTests.test_mixture_and_isolated_channels) ... ok
+test_swapped_50_and_200_hz_tones (test_golden.ToneTests.test_swapped_50_and_200_hz_tones) ... ok
+test_alternative_tap_sets_stay_in_range (test_golden.VectorTests.test_alternative_tap_sets_stay_in_range) ... ok
+test_file_shapes_and_concatenation (test_golden.VectorTests.test_file_shapes_and_concatenation) ... ok
+test_files_round_trip_through_block_references (test_golden.VectorTests.test_files_round_trip_through_block_references) ... ok
+test_regeneration_is_byte_identical (test_golden.VectorTests.test_regeneration_is_byte_identical) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.861s
+
+OK

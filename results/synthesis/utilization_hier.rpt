@@ -1,0 +1,34 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2026.1 (lin64) Build 6511674 Tue Jun 16 11:01:26 MDT 2026
+| Date         : Mon Dec 14 15:17:02 2026
+| Host         : ecs04.poly.edu running 64-bit Red Hat Enterprise Linux 9.8 (Plow)
+| Command      : report_utilization -hierarchical -file /home/dk4461/adv_hw_design/two_channel_signal_ip_starter/build/synth/L4/utilization_hier_routed.rpt
+| Design       : vibration_top
+| Device       : xc7z020clg400-1
+| Speed File   : -1
+| Design State : Routed
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++---------------+------------------------------------+------------+------------+---------+------+------+--------+--------+------------+
+|    Instance   |               Module               | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
++---------------+------------------------------------+------------+------------+---------+------+------+--------+--------+------------+
+| vibration_top |                              (top) |       1712 |       1672 |      40 |    0 | 1742 |      0 |      0 |         10 |
+|   u_acc_hi    | energy_accumulator__parameterized0 |        146 |        146 |       0 |    0 |  155 |      0 |      0 |          1 |
+|   u_acc_lo    |                 energy_accumulator |        146 |        146 |       0 |    0 |  154 |      0 |      0 |          1 |
+|   u_fir_hi    |         fir_engine__parameterized0 |        559 |        559 |       0 |    0 |  581 |      0 |      0 |          4 |
+|   u_fir_lo    |                         fir_engine |        558 |        558 |       0 |    0 |  580 |      0 |      0 |          4 |
+|   u_output    |                        axis_output |        217 |        217 |       0 |    0 |  238 |      0 |      0 |          0 |
++---------------+------------------------------------+------------+------------+---------+------+------+--------+--------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

@@ -1,0 +1,16 @@
+vivado: 2026.1
+part: xc7z020clg400-1  clock period: 10.0 ns  LANES: 4  FIFO_DEPTH: 4
+design: design_1  top: vibration_top  mode: out_of_context
+instance u_fir_lo: fir_engine
+instance u_fir_hi: fir_engine__parameterized0
+instance u_acc_lo: energy_accumulator
+instance u_acc_hi: energy_accumulator__parameterized0
+instance u_fifo_lo: stream_fifo_0
+instance u_fifo_hi: stream_fifo
+instance u_input: axis_input
+instance u_output: axis_output
+DSP48 cells: 10  RAMB cells: 0
+post-synthesis estimate: WNS 2.405 ns, WHS -0.432 ns, utilization LUT 1747 FF 1742 DSP 10 BRAM 0
+post-synthesis Fmax estimate: 131.7 MHz
+post-route: WNS 1.402 ns, WHS -0.441 ns, utilization LUT 1712 FF 1742 DSP 10 BRAM 0
+post-route Fmax: 116.3 MHz

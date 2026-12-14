@@ -1,0 +1,4 @@
+date: 2026-12-14 20:11:18 UTC
+python: Python 3.11.10+
+simulator: Vivado Simulator v2026.1
+options: bench=all lanes=4 fifo_depth=4 seed=6463 sim=xsim

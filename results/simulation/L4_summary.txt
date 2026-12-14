@@ -1,0 +1,6 @@
+SUMMARY LANES=4 FIFO_DEPTH=4 frames=15 latency_min=1551 latency_max=1551 spacing_min=1551 spacing_max=1551 spacing_avg=1551.0
+SUMMARY throughput_at_100MHz=16505480.3 samples/s (target 2000), frame_period_at_100MHz=15.510 us
+ACTIVITY cycles=23266 fir_busy_lo=19200 fir_busy_hi=19200 both_busy=19200 samples_loaded_while_fir_busy=3810
+ACTIVITY decoder_transfers=3840 fir_lo_inputs=3840 fir_hi_inputs=3840 acc_lo_inputs=3840 acc_hi_inputs=3840 energy_tokens=60 response_words=150
+SUMMARY responses=40 expected=40 response_words=400 seed=6463
+TEST PASSED: tb_system (LANES=4, seed 6463)
