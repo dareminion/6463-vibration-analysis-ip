@@ -121,6 +121,10 @@ Each row combines 15 continuous xsim frames (seed 6463, FIFO_DEPTH=4) with Vivad
 
 The [baseline hold violation](results/synthesis/hold_boundary_path.txt) is an external input-to-register path under zero-delay out-of-context constraints. See [comparison method](docs/comparison.md), [combined evidence](results/synthesis/lanes_summary.md), [timing](results/synthesis/timing.rpt), [utilization](results/synthesis/utilization.rpt) and [hierarchy](results/synthesis/utilization_hier.rpt).
 
+### Additional four-lane timing experiment
+
+The [optional physical optimization](results/synthesis/baseline.md#optional-physical-optimization) improved [setup WNS](results/synthesis/timing_holdfix.rpt) from +1.402 to +1.648 ns. The analyzed internal register-to-register paths met setup and [hold (+0.088 ns)](results/synthesis/hold_internal.rpt) at 100 MHz. The [input boundary](results/synthesis/hold_input.rpt) still set global WHS at −0.441 ns under zero-delay out-of-context constraints. The original comparison above is unchanged. See [reproduction commands](docs/verification.md#four-lane-timing-experiment).
+
 ## 4. Reproducing the results (organization and automation)
 
 From the repository root, use Bash, Python 3.11 as `python3` and Vivado 2026.1 with xsim on PATH ([environment](docs/environment.md)). The publication option refreshes the baseline timing and utilization reports.
@@ -140,7 +144,7 @@ bash scripts/compare.sh --sim xsim --seed 6463                    # LANES 1/4/16
 | `rtl/` | the six synthesizable modules |
 | `tb/` | seven self-checking benches |
 | `model/` | golden model, its tests, frozen taps |
-| `scripts/` | `simulate.sh`, `synthesize.tcl`, `compare.sh` |
+| `scripts/` | `simulate.sh`, `synthesize.tcl`, `check_hold.tcl`, `compare.sh` |
 | `docs/` | design notes per block, flows, final audit |
 | `results/simulation/`, `results/synthesis/` | curated evidence (simulation and implementation) |
 | `build/` | generated vectors, simulation and synthesis outputs (git-ignored) |

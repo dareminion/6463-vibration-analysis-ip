@@ -14,7 +14,7 @@
 set script_dir [file dirname [file normalize [info script]]]
 set repo [file dirname $script_dir]
 
-array set opt [list lanes 4 part xc7z020clg400-1 period 10.0 fifo_depth 4 build "" impl 0 publish 0]
+array set opt [list lanes 4 part xc7z020clg400-1 period 10.0 fifo_depth 4 build "" impl 0 publish 0 hold_opt 0]
 for {set i 0} {$i < [llength $argv]} {incr i 2} {
     set key [string trimleft [lindex $argv $i] "-"]
     if {![info exists opt($key)] || $i + 1 >= [llength $argv]} {
@@ -112,6 +112,7 @@ set final synth
 if {$opt(impl)} {
     opt_design
     place_design
+    if {$opt(hold_opt)} { phys_opt_design -directive ExploreWithAggressiveHoldFix }
     route_design
     write_checkpoint -force [file join $build post_route.dcp]
     write_reports routed $build

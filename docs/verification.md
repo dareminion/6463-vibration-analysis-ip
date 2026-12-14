@@ -89,3 +89,16 @@ bounded wait per word (500,000 cycles) and a global watchdog prevent hangs.
 | exact words, counts, tags, ordering, TLAST | system monitor, plus block benches |
 | timeouts and extra-output detection | every bench |
 | demo table of inputs, expected and observed results, mismatch counts | `demo_table.md` from `simulate.sh` |
+
+## Four-lane timing experiment
+
+Run from the repository root with Vivado 2026.1. The [implementation script](../scripts/synthesize.tcl) defaults to `-hold_opt 0` for the original comparison. The following commands enable physical optimization in a separate directory. `-publish 0` preserves the original reports.
+
+```bash
+out=build/synth/L4_holdfix
+mkdir -p "$out"
+vivado -mode batch -nojournal -log "$out/vivado.log"   -source scripts/synthesize.tcl -tclargs -lanes 4 -fifo_depth 4   -part xc7z020clg400-1 -period 10.0 -build "$out" -impl 1 -hold_opt 1 -publish 0
+vivado -mode batch -nojournal -log "$out/check_hold.log" -source scripts/check_hold.tcl
+```
+
+Compare `summary.txt` and `timing_routed.rpt` in that directory with the saved [optimized summary](../results/synthesis/holdfix_summary.txt) and [timing report](../results/synthesis/timing_holdfix.rpt). [check_hold.tcl](../scripts/check_hold.tcl) opens `build/synth/L4_holdfix/post_route.dcp` and reports up to ten minimum-delay paths each for [internal registers](../results/synthesis/hold_internal.rpt), [paths from inputs](../results/synthesis/hold_input.rpt) and [paths to outputs](../results/synthesis/hold_output.rpt). Use the global setup summary and the worst hold slack in each report for the [timing assessment](../results/synthesis/baseline.md#optional-physical-optimization).
