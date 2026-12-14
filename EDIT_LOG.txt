@@ -1,0 +1,235 @@
+EDIT LOG - Two-Channel, Two-Band Vibration Analysis Accelerator
+=================================================================
+
+Project folder : C:\Users\andeng\Downloads\dareminion-6463-vibration-analysis-ip-8457341\
+                 dareminion-6463-vibration-analysis-ip-8457341
+Edits made     : 2026-12-13, 18:43-20:50 (UTC-5), by the AI coding agent; this log added 2026-12-14
+Starting point : the original download C:\Users\andeng\Downloads\dareminion-6463-vibration-analysis-ip-8457341.zip
+                 (2026-12-13 18:37). In that zip every file under rtl/, tb/, scripts/ and model/*.py is
+                 EMPTY (0 bytes). Do not send that zip; send vibration-analysis-ip-2026-12-14.zip instead.
+
+
+WHY NOTHING WAS COMMITTED
+-------------------------
+- The folder is not a git repository (there is no .git directory), so there was nothing to commit to.
+- AGENTS.md and every prompt say "Do not change dependencies, commit, push", and you asked that
+  nothing be uploaded. Every edit was therefore saved directly as a file on disk.
+- To get git history locally (nothing is uploaded):  git init && git add -A && git commit -m "Initial implementation"
+
+
+SUMMARY (67 project files, not counting the git-ignored build/ folder)
+----------------------------------------------------------------------
+  18 files FILLED IN  - were empty placeholders: model/*.py (2), rtl/*.sv (6), tb/*.sv (7), scripts/* (3)
+   1 file  REWRITTEN  - README.md
+  26 files NEW        - docs/*.md (12), model/*.mem (2), results/**/*.md (11), EDIT_LOG.txt (this file)
+  22 files UNCHANGED  - AGENTS.md, project_proposal.md, .gitignore, plans/* (4), prompts/* (12), .gitkeep (3)
+
+Status legend used below: FILLED = was an empty placeholder, NEW = did not exist, REWRITTEN = replaced.
+
+
+FILE-BY-FILE LIST, BY PROMPT STAGE
+----------------------------------
+
+Stage 00 - environment setup
+  NEW      docs/environment.md                    86 lines
+           Tool inventory of this laptop with the actual probe results:
+           - Python 3.11.9 (standard library only) and Python 3.14.7 (numpy, scipy, matplotlib).
+           - Git Bash 5.3.15.
+           - No SystemVerilog simulator, no synthesis tool, no WSL; pip blocked by SSL.
+           - Proposed FPGA part xc7z020clg400-1 (PYNQ-Z2) at a 100 MHz clock.
+           - Reproduction checklist and proposed commands.
+
+Stage 01 - golden model (the only stage fully verified on this laptop)
+  FILLED   model/golden.py                       622 lines
+           Bit-accurate Python reference, standard library only:
+           - Q1.15 conversion; exact 40-bit FIR sum; Q rounding and saturation; 48-bit energy; LOW/HIGH/TIE decision.
+           - Hamming-windowed bandpass tap design, frozen into the .mem files.
+           - Block-level references that mirror the RTL (decode_request, fir_stream, energy_stream, format_response).
+           - 15 deterministic test cases and the vector writer for build/vectors/.
+           - Command-line subcommands: vectors, taps, response, cases, testtaps.
+  FILLED   model/test_golden.py                  348 lines
+           26 unittest tests that compute expected values with independent references. They cover rounding,
+           saturation, tap order, half steps, channel isolation, frame clear, clipping, the 2^37 maximum energy,
+           ties, swapped tones, packet counts, malformed requests and byte-identical regeneration.
+  NEW      model/low.mem, model/high.mem          16 lines each
+           Frozen 16-tap coefficients (two's-complement hex, tap 0 first) for the low and high bands.
+  NEW      docs/golden.md                        194 lines
+           Arithmetic, tap design, measured quantized response, the low-band limitation (it passes DC),
+           vector file formats, the case list with seeds, and reproduction commands.
+  NEW      results/simulation/golden.md          132 lines
+           REAL evidence from this laptop:
+           - 26/26 tests pass on Python 3.11.9 and 3.14.7.
+           - 8/8 deliberate bugs were caught by the tests.
+           - Byte-identical regeneration, with SHA-256 hashes.
+           - Full response table and the table of expected energies and decisions.
+
+Stage 02 - FIR engine
+  FILLED   rtl/fir_engine.sv                     190 lines
+           16-tap FIR for one band with two channel histories:
+           - LANES parallel 16x16 multipliers (1/4/16), a product register, a balanced adder tree,
+             an exact 40-bit accumulator, Q1.15 rounding/saturation and an output register.
+           - Taps loaded from low.mem/high.mem. Designed for 16/LANES + 2 cycles per sample.
+  FILLED   tb/tb_fir_engine.sv                   337 lines
+           Self-checking bench with six instances (BAND 0/1 x LANES 1/4/16) checked against the model traces.
+           Three passes: continuous traffic with a cycles-per-sample check, random stalls, and reset mid-group.
+  NEW      docs/fir_engine.md                    120 lines   design notes, schedule, stall handling, commands
+  NEW      results/simulation/fir_engine.md       38 lines   marked NOT RUN, with the commands to produce evidence
+
+Stage 03 - energy accumulator
+  FILLED   rtl/energy_accumulator.sv              78 lines
+           Squares each filtered sample and keeps two 48-bit sums. Emits the energy token on window end
+           (the final square included), clears that channel, and stalls upstream while its output waits.
+  FILLED   tb/tb_energy_accumulator.sv           354 lines
+           Bench for both bands with its own stimulus and an independent 64-bit scoreboard. Covers the
+           2^37 maximum, a blocked output and a partial reset.
+  NEW      docs/energy_accumulator.md             91 lines
+  NEW      results/simulation/energy_accumulator.md 30 lines   NOT RUN
+
+Stage 04 - stream FIFO
+  FILLED   rtl/stream_fifo.sv                     64 lines
+           Synchronous FIFO with registered storage and no bypass. Ready depends only on occupancy, valid
+           means non-empty, pointer wrap supports any depth, and push and pop can happen in the same cycle.
+  FILLED   tb/tb_stream_fifo.sv                  279 lines
+           Depths 2/3/4 at widths 27 and 58, checked against a queue model every cycle. Coverage counters
+           make the bench fail if simultaneous push/pop, held writes, empty reads or reset-while-full never occur.
+  NEW      docs/stream_fifo.md                    67 lines
+  NEW      results/simulation/stream_fifo.md      26 lines   NOT RUN
+
+Stage 05 - AXI4-Stream input decoder
+  FILLED   rtl/axis_input.sv                      95 lines
+           Checks the header and each sample, and broadcasts every legal sample to both FIFOs in the same
+           cycle. A malformed word latches a sticky protocol_error. A new header waits for frame_done.
+  FILLED   tb/tb_axis_input.sv                   378 lines
+           Independent random readiness for the two FIFOs, emulated frame_done, and repeated frame IDs.
+           Sends seven malformed request types and checks the sticky error and recovery after reset.
+  NEW      docs/axis_input.md                     82 lines
+  NEW      results/simulation/axis_input.md       27 lines   NOT RUN
+
+Stage 06 - AXI4-Stream output formatter
+  FILLED   rtl/axis_output.sv                    114 lines
+           Four slots (band x channel) with backpressure, and a tag/frame-ID check before sending.
+           Computes the LOW/HIGH/TIE decision, sends the 10-word response, and pulses frame_done on the final word.
+  FILLED   tb/tb_axis_output.sv                  375 lines
+           Covers skewed bands, reversed channels, back-to-back sets, stalls on every word, a mid-response
+           reset, and mismatched frame IDs or wrong bands (which must produce no response).
+  NEW      docs/axis_output.md                    78 lines
+  NEW      results/simulation/axis_output.md      27 lines   NOT RUN
+
+Stage 07 - top-level integration
+  FILLED   rtl/vibration_top.sv                   89 lines
+           Wires the decoder, two FIFOs, two FIR engines, two accumulators and the formatter. Forwards
+           LANES/FIFO_DEPTH, feeds frame_done back to the decoder, and contains no extra logic.
+  FILLED   tb/tb_vibration_top.sv                253 lines
+           Smoke bench: silence, then distinct tones; a held next header; a 300-cycle output stall;
+           an idle reset and a mid-frame reset.
+  NEW      docs/integration.md                    91 lines   connection diagram, handshake paths, stage overlap
+  NEW      results/simulation/integration.md      25 lines   NOT RUN
+
+Stage 08 - system verification and automation
+  FILLED   tb/tb_system.sv                       411 lines
+           Full regression in five phases: 15 frames back to back; random gaps and stalls; a repeated ID;
+           7 malformed requests; and a mid-frame reset. Prints latency, frame spacing, stage activity and
+           per-frame RESULT lines.
+  FILLED   scripts/simulate.sh                   261 lines
+           One command to regenerate vectors, stage files, then compile and run any or all benches with
+           Icarus, Vivado xsim or Verilator. Writes a summary and the demo table.
+  NEW      docs/verification.md                   92 lines   strategy, measurement definitions, coverage table
+  NEW      results/simulation/system.md           60 lines   NOT RUN; expected energies/decisions tabulated
+
+Stage 09 - FPGA synthesis
+  FILLED   scripts/synthesize.tcl                135 lines
+           Non-interactive Vivado flow. Selectable LANES, part, clock period, FIFO depth and build folder;
+           optional place and route. Writes timing and utilization reports and a summary; -publish copies
+           the reports into results/synthesis/.
+  NEW      docs/synthesis.md                      84 lines   target, constraints, checks to perform
+  NEW      results/synthesis/baseline.md          47 lines   NOT RUN (timing.rpt/utilization.rpt not created yet)
+
+Stage 10 - LANES comparison (optional)
+  FILLED   scripts/compare.sh                    123 lines
+           Runs the simulation and synthesis flows at LANES 1, 4 and 16 with identical settings and
+           collects the results.
+  NEW      docs/comparison.md                     52 lines
+  NEW      results/simulation/lanes.md            15 lines   NOT RUN
+  NEW      results/synthesis/lanes.md             15 lines   NOT RUN
+
+Stage 11 - final documentation
+  REWRITTEN README.md                            182 lines
+           Was a short "preparation only" page. Now the index for graders, covering:
+           - the computation and packets;
+           - a block diagram and the actual task overlap;
+           - verification status per bench;
+           - reproduction commands and known deviations.
+           The original prompt list is kept at the bottom.
+  NEW      docs/final.md                         110 lines
+           Claim-to-source audit for the four grading categories, coverage and provenance checks, and the
+           readiness verdict (NOT ready until simulation and synthesis are run). Also lists the GitHub
+           submission steps; nothing was published.
+
+Requested afterwards
+  NEW      EDIT_LOG.txt                          this file
+
+
+NOTABLE REVISIONS MADE DURING THE SESSION
+-----------------------------------------
+- Converted every written file from Windows CRLF to LF line endings. Bash scripts fail on Linux with CRLF.
+- Bench portability fixes for Icarus, Verilator and xsim:
+  - no "return" inside tasks;
+  - no variable declarations in unnamed blocks;
+  - random-generator seeding moved inside each process (Verilator rejects mixed blocking and
+    non-blocking writes to one variable).
+- tb_vibration_top: corrected the expected totals to 5 responses and 50 words.
+- simulate.sh:
+  - always regenerates vectors;
+  - safe empty-array expansion for older bash;
+  - correct --help text.
+- synthesize.tcl: replaced a property query that could abort Vivado with a safe instance report.
+- Removed mentions of my scratch checks (they live in the ignored build/ folder) from
+  README.md, results/simulation/integration.md and results/simulation/system.md, so every claim
+  in the repository points to a committed file.
+
+
+ORIGINAL FILES LEFT UNCHANGED (22)
+----------------------------------
+  .gitignore, AGENTS.md, project_proposal.md
+  plans/implementation_order.md, plans/initial_plan.md, plans/interfaces.md, plans/requirements.md
+  prompts/00_environment_setup.md ... prompts/11_final_documentation.md (12 files)
+  docs/.gitkeep, results/simulation/.gitkeep, results/synthesis/.gitkeep
+
+
+FILES CREATED OUTSIDE THE PROJECT FILES
+---------------------------------------
+- build/  (inside the project folder, ignored by .gitignore, safe to delete)
+  - Generated vectors: build/vectors, build/vectors_order, build/vectors_extreme, build/testtaps.
+  - Disposable helper scripts in build/scratch:
+    - sv_lint.py: structural lint of all SystemVerilog files and instantiations.
+    - rtl_transcription.py: Python cycle model of the RTL. It matched all 150 expected response
+      words at LANES 1/4/16; this is not an HDL simulation.
+    - mutate_golden.py: mutation check of the model tests.
+    - check_links.py: Markdown link checker.
+    - make_zip.py and inventory.py.
+    - fake_log.py, fake_sim.log, demo_table_snippet.py: demo-table parser test.
+    - test_gen_vectors.sh, test_zip_unpack.sh.
+- C:\Users\andeng\Downloads\vibration-analysis-ip-2026-12-14.zip
+  - The project with all edits and this log, unpacking to a folder named vibration-analysis-ip-2026-12-14.
+  - It replaces my earlier vibration-analysis-ip.zip, which has been deleted.
+- Not modified: the original C:\Users\andeng\Downloads\dareminion-6463-vibration-analysis-ip-8457341.zip,
+  which has the empty files.
+
+
+VERIFICATION STATUS
+-------------------
+  Verified here : the Python golden model only (26/26 tests, mutation check, regeneration check).
+  Not yet run   : every RTL simulation and the Vivado synthesis. No simulator or Vivado exists on this
+                  laptop, so all RTL results are marked NOT RUN rather than estimated.
+
+
+HOW TO RUN IT ON ANOTHER COMPUTER
+---------------------------------
+  1. Copy vibration-analysis-ip-2026-12-14.zip, unzip it to a short path without spaces, and open a
+     terminal (Git Bash on Windows) inside the vibration-analysis-ip-2026-12-14 folder.
+  2. Check that the files are filled in:  wc -c rtl/*.sv   (every file should be several KB, not 0)
+  3. bash scripts/simulate.sh --bench all --seed 6463
+  4. Optional, with Vivado:
+       mkdir -p build/synth/L4 && vivado -mode batch -nojournal -log build/synth/L4/vivado.log \
+         -source scripts/synthesize.tcl -tclargs -lanes 4 -build build/synth/L4 -impl 1 -publish 1
+  5. Send back build/sim/L4_s6463/summary.txt and the tail of any failing sim.log.
