@@ -227,7 +227,7 @@ module tb_axis_input;
     int defect_word = 0;
 
     task automatic present(input logic [31:0] data, input logic last, input logic is_header,
-                           input wire logic legal, input int word, input logic [7:0] fid,
+                           input logic legal, input int word, input logic [7:0] fid,
                            input int limit, output logic accepted);
         int c;
         rng_tx = xs32(rng_tx);

@@ -216,7 +216,7 @@ module tb_axis_output;
     endtask
 
     task automatic expect_response(input logic [7:0] fid, input logic [47:0] l0, input logic [47:0] h0,
-                                   input wire logic [47:0] l1, input logic [47:0] h1);
+                                   input logic [47:0] l1, input logic [47:0] h1);
         push_word(1'b0, {fid, 1'b0, decide(l0, h0), 21'd0});
         push_word(1'b0, l0[31:0]);
         push_word(1'b0, {16'd0, l0[47:32]});
@@ -231,7 +231,7 @@ module tb_axis_output;
 
     // A legal set; reverse sends channel 1 before channel 0 on both sinks.
     task automatic legal_set(input logic [7:0] fid, input logic [47:0] l0, input logic [47:0] h0,
-                             input wire logic [47:0] l1, input logic [47:0] h1, input logic reverse);
+                             input logic [47:0] l1, input logic [47:0] h1, input logic reverse);
         if (reverse) begin
             add_lo(etok(fid, 1'b1, 1'b0, l1));
             add_lo(etok(fid, 1'b0, 1'b0, l0));
