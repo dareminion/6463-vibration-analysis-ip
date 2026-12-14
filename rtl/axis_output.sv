@@ -9,16 +9,16 @@
 // Response: words 0-4 channel 0, 5-9 channel 1; record offset 0 = {frame_id, channel, decision,
 // 21'b0}, offsets 1-4 = E_low[31:0], E_low[47:32], E_high[31:0], E_high[47:32]; TLAST on word 9.
 module axis_output (
-    input  logic        clk,
-    input  logic        rst_n,
-    input  logic        lo_valid,
+    input  wire logic        clk,
+    input  wire logic        rst_n,
+    input  wire logic        lo_valid,
     output logic        lo_ready,
-    input  logic [57:0] lo_data,
-    input  logic        hi_valid,
+    input  wire logic [57:0] lo_data,
+    input  wire logic        hi_valid,
     output logic        hi_ready,
-    input  logic [57:0] hi_data,
+    input  wire logic [57:0] hi_data,
     output logic        m_axis_tvalid,
-    input  logic        m_axis_tready,
+    input  wire logic        m_axis_tready,
     output logic [31:0] m_axis_tdata,
     output logic        m_axis_tlast,
     output logic        frame_done

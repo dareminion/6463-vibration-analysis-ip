@@ -9,14 +9,14 @@ module tb_stream_fifo_harness #(
     parameter int DEPTH = 4,
     parameter int ID    = 0
 ) (
-    input  logic        clk,
-    input  logic        rst_n,
-    input  logic        go,
-    input  logic [7:0]  gap_pct,
-    input  logic [7:0]  stall_pct,
-    input  logic        report,
-    input  logic        final_check,
-    input  logic [31:0] seed,
+    input  wire logic        clk,
+    input  wire logic        rst_n,
+    input  wire logic        go,
+    input  wire logic [7:0]  gap_pct,
+    input  wire logic [7:0]  stall_pct,
+    input  wire logic        report,
+    input  wire logic        final_check,
+    input  wire logic [31:0] seed,
     output logic        empty,
     output logic        full,
     output logic [31:0] errors
@@ -94,12 +94,13 @@ module tb_stream_fifo_harness #(
     int tail = 0;
     int pushes = 0;
     int pops = 0;
+    int discarded = 0;
     int simultaneous = 0;
     int held_full = 0;
     int empty_reads = 0;
     int reset_full = 0;
     int err_chk = 0;
-    always @(posedge clk) begin : checker
+    always @(posedge clk) begin : scoreboard_checker
         int e, count;
         e = 0;
         count = tail - head;
@@ -108,6 +109,7 @@ module tb_stream_fifo_harness #(
                 e++;
                 $display("ERROR fifo[%0d] W=%0d D=%0d: ready or valid asserted during reset", ID, WIDTH, DEPTH);
             end
+            discarded <= discarded + count;
             if (count == DEPTH) reset_full <= reset_full + 1;
             head <= 0;
             tail <= 0;
@@ -147,7 +149,7 @@ module tb_stream_fifo_harness #(
                      ID, WIDTH, DEPTH, pushes, pops, simultaneous, held_full, empty_reads, reset_full);
         end
         if (final_check) begin
-            if (pushes != pops || tail != head) begin
+            if (pushes != pops + discarded || tail != head) begin
                 err_rep <= err_rep + 1;
                 $display("ERROR fifo[%0d]: %0d pushes vs %0d pops after drain", ID, pushes, pops);
             end

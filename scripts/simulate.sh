@@ -165,7 +165,7 @@ record() {
 }
 
 run_unit() {
-    local name="$1" dir="$BUILD/$name"
+    local name="$1"; local dir="$BUILD/$name"
     mkdir -p "$dir"
     echo "== $name"
     compile_run "tb_$name" "$dir" 0 "$REPO/rtl/$name.sv" "$REPO/tb/tb_$name.sv"

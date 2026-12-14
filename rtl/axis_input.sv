@@ -9,19 +9,19 @@
 // A violation drops the offending word, latches protocol_error and blocks input until reset.
 // After word 256 no header is accepted until frame_done (final response handshake) has been seen.
 module axis_input (
-    input  logic        clk,
-    input  logic        rst_n,
-    input  logic        s_axis_tvalid,
+    input  wire logic        clk,
+    input  wire logic        rst_n,
+    input  wire logic        s_axis_tvalid,
     output logic        s_axis_tready,
-    input  logic [31:0] s_axis_tdata,
-    input  logic        s_axis_tlast,
+    input  wire logic [31:0] s_axis_tdata,
+    input  wire logic        s_axis_tlast,
     output logic        lo_valid,
-    input  logic        lo_ready,
+    input  wire logic        lo_ready,
     output logic [26:0] lo_data,
     output logic        hi_valid,
-    input  logic        hi_ready,
+    input  wire logic        hi_ready,
     output logic [26:0] hi_data,
-    input  logic        frame_done,
+    input  wire logic        frame_done,
     output logic        protocol_error
 );
     localparam logic [1:0] ST_HEADER  = 2'd0;

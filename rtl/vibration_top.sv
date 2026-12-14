@@ -9,14 +9,14 @@ module vibration_top #(
     parameter int LANES      = 4,
     parameter int FIFO_DEPTH = 4
 ) (
-    input  logic        clk,
-    input  logic        rst_n,
-    input  logic        s_axis_tvalid,
+    input  wire logic        clk,
+    input  wire logic        rst_n,
+    input  wire logic        s_axis_tvalid,
     output logic        s_axis_tready,
-    input  logic [31:0] s_axis_tdata,
-    input  logic        s_axis_tlast,
+    input  wire logic [31:0] s_axis_tdata,
+    input  wire logic        s_axis_tlast,
     output logic        m_axis_tvalid,
-    input  logic        m_axis_tready,
+    input  wire logic        m_axis_tready,
     output logic [31:0] m_axis_tdata,
     output logic        m_axis_tlast,
     output logic        protocol_error

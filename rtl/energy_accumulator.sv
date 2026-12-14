@@ -6,13 +6,13 @@
 module energy_accumulator #(
     parameter int BAND = 0
 ) (
-    input  logic        clk,
-    input  logic        rst_n,
-    input  logic        in_valid,
+    input  wire logic        clk,
+    input  wire logic        rst_n,
+    input  wire logic        in_valid,
     output logic        in_ready,
-    input  logic [25:0] in_data,
+    input  wire logic [25:0] in_data,
     output logic        out_valid,
-    input  logic        out_ready,
+    input  wire logic        out_ready,
     output logic [57:0] out_data
 );
     localparam logic BAND_ID = (BAND != 0);

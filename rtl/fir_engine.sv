@@ -11,13 +11,13 @@ module fir_engine #(
     parameter int BAND  = 0,
     parameter int LANES = 4
 ) (
-    input  logic        clk,
-    input  logic        rst_n,
-    input  logic        in_valid,
+    input  wire logic        clk,
+    input  wire logic        rst_n,
+    input  wire logic        in_valid,
     output logic        in_ready,
-    input  logic [26:0] in_data,
+    input  wire logic [26:0] in_data,
     output logic        out_valid,
-    input  logic        out_ready,
+    input  wire logic        out_ready,
     output logic [25:0] out_data
 );
     localparam int NTAPS  = 16;
